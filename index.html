@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Debt Payoff Planner — Snowball vs Avalanche (A$)</title>
+<style>
+:root{
+  --bg:#f4f6f9;--card:#ffffff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;
+  --accent:#0f766e;--accent-soft:#ccfbf1;--accent-ink:#115e59;
+  --blue:#1d4ed8;--blue-soft:#dbeafe;
+  --amber:#b45309;--amber-soft:#fef3c7;
+  --red:#b91c1c;--red-soft:#fee2e2;
+  --green:#15803d;--green-soft:#dcfce7;
+  --radius:14px;--shadow:0 2px 10px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.45;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 36px}
+.hdr{
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,#0f172a,#134e4a);
+  color:#fff;padding:16px 18px;border-radius:var(--radius);
+  box-shadow:var(--shadow);margin-bottom:12px;
+}
+.hdr-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:rgba(255,255,255,.14);display:grid;place-items:center;flex:0 0 auto;
+}
+.hdr h1{margin:0;font-size:1.25rem;letter-spacing:-.01em}
+.hdr p{margin:2px 0 0;font-size:.84rem;color:#cbd5e1}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab-bar{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  background:#e2e8f0;padding:4px;border-radius:12px;margin-bottom:12px;
+}
+.tab-btn{
+  border:0;background:transparent;color:var(--muted);font-weight:700;
+  font-size:.88rem;padding:10px 8px;border-radius:9px;cursor:pointer;
+  transition:background .15s,color .15s;text-align:center;
+}
+.tab-btn small{display:block;font-weight:500;font-size:.73rem;opacity:.85}
+.tab-btn.active{background:var(--card);color:var(--accent-ink);box-shadow:0 1px 4px rgba(15,23,42,.1)}
+.summary-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;
+}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:11px 10px;box-shadow:var(--shadow);
+}
+.stat-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.stat-val{font-size:1.22rem;font-weight:800;margin-top:3px;color:var(--ink)}
+.stat-sub{font-size:.74rem;color:var(--muted);margin-top:2px}
+.stat.good .stat-val{color:var(--green)}
+.stat.accent .stat-val{color:var(--accent)}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);margin-bottom:12px;
+}
+.card-title{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 0 10px;font-size:.95rem;font-weight:800;color:var(--ink);
+}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;
+  padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);
+}
+.badge.green{background:var(--green-soft);color:var(--green)}
+.badge.amber{background:var(--amber-soft);color:var(--amber)}
+.badge.red{background:var(--red-soft);color:var(--red)}
+.badge.blue{background:var(--blue-soft);color:var(--blue)}
+.extra-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.extra-input-wrap{
+  display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;
+  padding:0 10px;background:#f8fafc;width:140px;
+}
+.extra-input-wrap span{font-weight:700;color:var(--muted);font-size:.9rem}
+.extra-input-wrap input{
+  border:0;background:transparent;font-size:1rem;font-weight:800;color:var(--ink);
+  width:100%;padding:8px 4px;outline:none;
+}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{
+  border:1px solid var(--line);background:#f8fafc;color:var(--ink);
+  border-radius:999px;padding:5px 11px;font-size:.8rem;font-weight:700;cursor:pointer;
+}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.compare-box{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;
+}
+.cmp-col{
+  border:1.5px solid var(--line);border-radius:11px;padding:10px;background:#f8fafc;
+}
+.cmp-col.winner{border-color:var(--green);background:#f0fdf4}
+.cmp-col h3{margin:0 0 4px;font-size:.84rem;display:flex;justify-content:space-between;align-items:center}
+.cmp-col p{margin:2px 0;font-size:.78rem;color:var(--muted)}
+.cmp-col strong{color:var(--ink)}
+.compare-note{
+  font-size:.82rem;font-weight:600;color:var(--accent-ink);
+  background:var(--accent-soft);padding:8px 10px;border-radius:10px;
+}
+.warn-box{
+  font-size:.82rem;font-weight:600;color:var(--red);
+  background:var(--red-soft);padding:9px 11px;border-radius:10px;margin-bottom:10px;
+}
+.order-list{display:flex;flex-direction:column;gap:8px}
+.order-row{
+  border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fcfdff;
+}
+.order-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.order-name{font-weight:800;font-size:.9rem;display:flex;align-items:center;gap:6px}
+.step-num{
+  width:22px;height:22px;border-radius:999px;background:var(--accent);color:#fff;
+  font-size:.74rem;font-weight:800;display:inline-grid;place-items:center;flex:0 0 auto;
+}
+.order-meta{font-size:.76rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bar-track{height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.bar-fill{height:100%;background:linear-gradient(90deg,#0f766e,#14b8a6);border-radius:999px;transition:width .25s}
+.debt-list{display:flex;flex-direction:column;gap:10px}
+.debt-card{
+  border:1px solid var(--line);border-radius:12px;padding:11px;background:#f8fafc;
+}
+.debt-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.debt-head input{
+  flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;
+  padding:7px 9px;font-size:.9rem;font-weight:700;background:#fff;color:var(--ink);
+}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.field label{display:block;font-size:.7rem;font-weight:700;color:var(--muted);margin-bottom:3px}
+.field input{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;
+  font-size:.88rem;font-weight:700;background:#fff;color:var(--ink);
+}
+.btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:10px;padding:8px 12px;font-size:.84rem;font-weight:700;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--red);border-color:#fecaca;background:#fff}
+.btn.danger.confirm{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{padding:6px 9px;font-size:.76rem;border-radius:8px}
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px}
+.add-grid .full{grid-column:1 / -1}
+.actions-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.toast{
+  font-size:.8rem;font-weight:700;color:var(--green);margin-left:auto;align-self:center;
+}
+.notice{
+  margin-top:14px;padding:11px 13px;border-radius:12px;
+  background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-size:.78rem;
+}
+.notice strong{color:#451a03}
+.empty{text-align:center;color:var(--muted);font-size:.88rem;padding:16px 8px}
+@media (max-width:480px){
+  .summary-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+  .stat{padding:9px 8px}
+  .stat-val{font-size:1.05rem}
+  .compare-box{grid-template-columns:1fr}
+  .fields{grid-template-columns:1fr 1fr 1fr;gap:6px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div class="hdr-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 17l6-6 4 4 7-7"/>
+        <path d="M14 8h6v6"/>
+        <path d="M3 21h18"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Debt Payoff Planner</h1>
+      <p>Compare Avalanche vs Snowball payoff order in A$</p>
+    </div>
+  </header>
+
+  <div class="tab-bar" role="tablist" aria-label="Payoff strategy">
+    <button type="button" class="tab-btn active" id="tabAvalanche" data-strategy="avalanche" role="tab" aria-selected="true">
+      Avalanche
+      <small>Highest rate first</small>
+    </button>
+    <button type="button" class="tab-btn" id="tabSnowball" data-strategy="snowball" role="tab" aria-selected="false">
+      Snowball
+      <small>Smallest balance first</small>
+    </button>
+  </div>
+
+  <section class="summary-grid" aria-label="Payoff summary">
+    <div class="stat accent">
+      <div class="stat-label">Debt-free in</div>
+      <div class="stat-val" id="sumMonths">—</div>
+      <div class="stat-sub" id="sumDate">Add a debt</div>
+    </div>
+    <div class="stat good">
+      <div class="stat-label">Total interest</div>
+      <div class="stat-val" id="sumInterest">A$0</div>
+      <div class="stat-sub" id="sumSaved">vs minimums only</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total balance</div>
+      <div class="stat-val" id="sumBalance">A$0</div>
+      <div class="stat-sub" id="sumMonthly">A$0 / mo</div>
+    </div>
+  </section>
+
+  <div id="warnBox" class="warn-box" hidden></div>
+
+  <section class="card">
+    <div class="card-title">
+      <span>Extra monthly repayment</span>
+      <span class="badge" id="rolloverBadge">Snowball rollover ON</span>
+    </div>
+    <div class="extra-row">
+      <div class="extra-input-wrap">
+        <span>A$</span>
+        <input type="number" id="extraInput" min="0" max="50000" step="any" value="200" aria-label="Extra monthly repayment in Australian dollars">
+      </div>
+      <span style="font-size:.82rem;color:var(--muted)" id="totalPayHint">Total monthly: A$0</span>
+    </div>
+    <div class="chip-row" id="extraChips">
+      <button type="button" class="chip" data-extra="0">A$0</button>
+      <button type="button" class="chip" data-extra="100">+A$100</button>
+      <button type="button" class="chip active" data-extra="200">+A$200</button>
+      <button type="button" class="chip" data-extra="350">+A$350</button>
+      <button type="button" class="chip" data-extra="500">+A$500</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>Avalanche vs Snowball comparison</span>
+      <span class="badge green" id="winnerBadge">Best interest saving</span>
+    </div>
+    <div class="compare-box" id="compareBox"></div>
+    <div class="compare-note" id="compareNote"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span id="orderHeading">Payoff order — Avalanche</span>
+      <span class="badge blue" id="debtCountBadge">0 debts</span>
+    </div>
+    <div class="order-list" id="orderList"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>Your debts</span>
+      <span style="font-size:.76rem;color:var(--muted);font-weight:600">Edit any figure live</span>
+    </div>
+    <div class="debt-list" id="debtList"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>Add a debt</span></div>
+    <form id="addForm">
+      <div class="add-grid">
+        <div class="field full">
+          <label for="newName">Debt name</label>
+          <input type="text" id="newName" maxlength="40" placeholder="e.g. Personal Loan">
+        </div>
+        <div class="field">
+          <label for="newBalance">Balance (A$)</label>
+          <input type="number" id="newBalance" min="1" step="any" placeholder="2500">
+        </div>
+        <div class="field">
+          <label for="newRate">Interest rate (% p.a.)</label>
+          <input type="number" id="newRate" min="0" max="60" step="any" placeholder="14.9">
+        </div>
+        <div class="field full">
+          <label for="newMin">Minimum monthly repayment (A$)</label>
+          <input type="number" id="newMin" min="1" step="any" placeholder="90">
+        </div>
+      </div>
+      <button type="submit" class="btn primary" id="addDebtBtn" style="width:100%">+ Add debt to plan</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>Save, share &amp; reset</span></div>
+    <div class="actions-bar">
+      <button type="button" class="btn primary" id="copyBtn">Copy plan</button>
+      <button type="button" class="btn" id="demoBtn">Load demo</button>
+      <button type="button" class="btn danger" id="resetBtn">Reset all</button>
+      <span class="toast" id="toast" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <footer class="notice">
+    <strong>General guide only — not financial advice.</strong>
+    Estimates use simple monthly interest and assume repayments stay steady with no extra fees or new spending.
+    Saved on this device only (localStorage) — no accounts, no bank logins and no internet required.
+    Demo figures are made up.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const STORAGE_KEY = "airt_debt_payoff_v1";
+  const MAX_MONTHS = 600;
+
+  const DEMO_DEBTS = [
+    { id: "d1", name: "Store Card", balance: 1400, rate: 12.5, minPay: 60 },
+    { id: "d2", name: "Credit Card", balance: 4800, rate: 20.9, minPay: 150 },
+    { id: "d3", name: "Car Loan", balance: 9200, rate: 7.9, minPay: 250 }
+  ];
+
+  let state = {
+    strategy: "avalanche",
+    extra: 200,
+    debts: clone(DEMO_DEBTS)
+  };
+  let removeConfirmId = null;
+  let resetConfirm = false;
+  let toastTimer = null;
+
+  function clone(v){ return JSON.parse(JSON.stringify(v)); }
+
+  function fmtAud(n){
+    if (!Number.isFinite(n)) return "A$0";
+    const rounded = Math.round(n);
+    return "A$" + rounded.toLocaleString("en-AU");
+  }
+
+  function fmtAudExact(n){
+    if (!Number.isFinite(n)) return "A$0.00";
+    return "A$" + n.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtMonths(m){
+    if (m <= 0) return "0 mos";
+    const y = Math.floor(m / 12);
+    const rem = m % 12;
+    if (y === 0) return rem + (rem === 1 ? " mo" : " mos");
+    if (rem === 0) return y + (y === 1 ? " yr" : " yrs");
+    return y + "y " + rem + "m";
+  }
+
+  function targetDateLabel(months){
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    return d.toLocaleDateString("en-AU", { month: "short", year: "numeric" });
+  }
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.debts)) {
+        state.strategy = parsed.strategy === "snowball" ? "snowball" : "avalanche";
+        state.extra = Math.max(0, Number(parsed.extra) || 0);
+        state.debts = parsed.debts.map((x, idx) => ({
+          id: String(x.id || ("d" + Date.now() + idx)),
+          name: String(x.name || "Debt " + (idx + 1)).slice(0, 40),
+          balance: Math.max(0, Number(x.balance) || 0),
+          rate: Math.max(0, Math.min(100, Number(x.rate) || 0)),
+          minPay: Math.max(0, Number(x.minPay) || 0)
+        }));
+      }
+    } catch (_) {}
+  }
+
+  function saveState(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  function showToast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.textContent = ""; }, 2600);
+  }
+
+  function sortOrder(items, strategy){
+    return items.slice().sort((a, b) => {
+      if (strategy === "snowball") {
+        if (a.balance !== b.balance) return a.balance - b.balance;
+        return b.rate - a.rate;
+      }
+      if (b.rate !== a.rate) return b.rate - a.rate;
+      return a.balance - b.balance;
+    });
+  }
+
+  function simulate(debts, extraMonthly, strategy){
+    const active = debts
+      .filter(d => d.balance > 0.005)
+      .map(d => ({
+        id: d.id,
+        name: d.name || "Unnamed debt",
+        startBalance: d.balance,
+        balance: d.balance,
+        rate: d.rate,
+        minPay: d.minPay,
+        interestPaid: 0,
+        paidMonth: null
+      }));
+
+    if (active.length === 0) {
+      return { months: 0, totalInterest: 0, totalPaid: 0, totalBalance: 0, minTotal: 0, order: [], capped: false, firstCleared: 0 };
+    }
+
+    const totalBalance = active.reduce((s, d) => s + d.startBalance, 0);
+    const minTotal = active.reduce((s, d) => s + d.minPay, 0);
+    const totalBudget = minTotal + Math.max(0, extraMonthly);
+    const priorityOrder = sortOrder(active, strategy).map(d => d.id);
+
+    let month = 0;
+    let totalInterest = 0;
+    let totalPaid = 0;
+    let capped = false;
+    let firstCleared = 0;
+
+    while (month < MAX_MONTHS && active.some(d => d.balance > 0.005)) {
+      month++;
+      // 1. Accrue monthly interest
+      for (const d of active) {
+        if (d.balance <= 0.005) continue;
+        const interest = d.balance * (d.rate / 100 / 12);
+        d.balance += interest;
+        d.interestPaid += interest;
+        totalInterest += interest;
+      }
+
+      // 2. Pay minimum on every open debt
+      let remainingBudget = totalBudget;
+      for (const d of active) {
+        if (d.balance <= 0.005) continue;
+        const pay = Math.min(d.balance, Math.min(d.minPay, remainingBudget));
+        d.balance -= pay;
+        totalPaid += pay;
+        remainingBudget -= pay;
+        if (d.balance <= 0.005) {
+          d.balance = 0;
+          if (d.paidMonth === null) {
+            d.paidMonth = month;
+            if (!firstCleared) firstCleared = month;
+          }
+        }
+      }
+
+      // 3. Rollover / extra payment goes to highest-priority open debt
+      if (remainingBudget > 0.005) {
+        for (const id of priorityOrder) {
+          if (remainingBudget <= 0.005) break;
+          const d = active.find(x => x.id === id);
+          if (!d || d.balance <= 0.005) continue;
+          const pay = Math.min(d.balance, remainingBudget);
+          d.balance -= pay;
+          totalPaid += pay;
+          remainingBudget -= pay;
+          if (d.balance <= 0.005) {
+            d.balance = 0;
+            if (d.paidMonth === null) {
+              d.paidMonth = month;
+              if (!firstCleared) firstCleared = month;
+            }
+          }
+        }
+      }
+    }
+
+    if (active.some(d => d.balance > 0.005)) {
+      capped = true;
+    }
+
+    const order = priorityOrder.map(id => active.find(x => x.id === id));
+    return { months: month, totalInterest, totalPaid, totalBalance, minTotal, order, capped, firstCleared };
+  }
+
+  function render(){
+    const tabAv = document.getElementById("tabAvalanche");
+    const tabSn = document.getElementById("tabSnowball");
+    tabAv.classList.toggle("active", state.strategy === "avalanche");
+    tabAv.setAttribute("aria-selected", String(state.strategy === "avalanche"));
+    tabSn.classList.toggle("active", state.strategy === "snowball");
+    tabSn.setAttribute("aria-selected", String(state.strategy === "snowball"));
+
+    const extraInput = document.getElementById("extraInput");
+    if (document.activeElement !== extraInput) {
+      extraInput.value = String(state.extra);
+    }
+    document.querySelectorAll("#extraChips .chip").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.extra) === Number(state.extra));
+    });
+
+    const resAv = simulate(state.debts, state.extra, "avalanche");
+    const resSn = simulate(state.debts, state.extra, "snowball");
+    const resMin = simulate(state.debts, 0, state.strategy);
+    const cur = state.strategy === "avalanche" ? resAv : resSn;
+
+    const totalMonthly = cur.minTotal + state.extra;
+    document.getElementById("totalPayHint").textContent =
+      "Total monthly: " + fmtAud(totalMonthly) + " (" + fmtAud(cur.minTotal) + " mins + " + fmtAud(state.extra) + " extra)";
+
+    const warnBox = document.getElementById("warnBox");
+    if (cur.capped) {
+      warnBox.hidden = false;
+      warnBox.textContent = "Repayments are too low to clear all balances within 50 years. Increase minimum or extra monthly repayments so they cover monthly interest.";
+    } else {
+      warnBox.hidden = true;
+    }
+
+    // Summary cards
+    document.getElementById("sumMonths").textContent = cur.order.length === 0 ? "—" : (cur.capped ? "50+ yrs" : fmtMonths(cur.months));
+    document.getElementById("sumDate").textContent = cur.order.length === 0 ? "Add a debt" : (cur.capped ? "Increase repayments" : "Est. " + targetDateLabel(cur.months));
+    document.getElementById("sumInterest").textContent = cur.capped ? "—" : fmtAud(cur.totalInterest);
+    const savedVsMin = (!cur.capped && !resMin.capped) ? Math.max(0, resMin.totalInterest - cur.totalInterest) : 0;
+    const monthsSavedVsMin = (!cur.capped && !resMin.capped) ? Math.max(0, resMin.months - cur.months) : 0;
+    document.getElementById("sumSaved").textContent = state.extra > 0 && savedVsMin > 0
+      ? "Saves " + fmtAud(savedVsMin) + " (" + monthsSavedVsMin + " mos)"
+      : "At current repayments";
+    document.getElementById("sumBalance").textContent = fmtAud(cur.totalBalance);
+    document.getElementById("sumMonthly").textContent = fmtAud(totalMonthly) + " / mo";
+
+    // Comparison box
+    const compareBox = document.getElementById("compareBox");
+    compareBox.textContent = "";
+    const avBetter = !resAv.capped && !resSn.capped && (resSn.totalInterest - resAv.totalInterest) > 1;
+    const snBetter = !resAv.capped && !resSn.capped && (resAv.totalInterest - resSn.totalInterest) > 1;
+
+    const cols = [
+      { key: "avalanche", title: "Avalanche", sub: "Highest rate first", res: resAv, win: avBetter || (!snBetter && resAv.order.length > 0 && !resAv.capped) },
+      { key: "snowball", title: "Snowball", sub: "Smallest balance first", res: resSn, win: snBetter }
+    ];
+    for (const c of cols) {
+      const div = document.createElement("div");
+      div.className = "cmp-col" + (c.win ? " winner" : "");
+      const h3 = document.createElement("h3");
+      const spanTitle = document.createElement("span");
+      spanTitle.textContent = c.title;
+      h3.appendChild(spanTitle);
+      if (c.win && c.res.order.length > 0 && !c.res.capped) {
+        const b = document.createElement("span");
+        b.className = "badge green";
+        b.textContent = "LOWEST INTEREST";
+        h3.appendChild(b);
+      }
+      const p1 = document.createElement("p");
+      p1.textContent = "Debt-free: ";
+      const st1 = document.createElement("strong");
+      st1.textContent = c.res.order.length === 0 ? "—" : (c.res.capped ? "50+ yrs" : fmtMonths(c.res.months));
+      p1.appendChild(st1);
+
+      const p2 = document.createElement("p");
+      p2.textContent = "Total interest: ";
+      const st2 = document.createElement("strong");
+      st2.textContent = c.res.order.length === 0 ? "A$0" : (c.res.capped ? "—" : fmtAud(c.res.totalInterest));
+      p2.appendChild(st2);
+
+      const p3 = document.createElement("p");
+      p3.textContent = "1st debt cleared: ";
+      const st3 = document.createElement("strong");
+      st3.textContent = c.res.firstCleared ? "Month " + c.res.firstCleared : "—";
+      p3.appendChild(st3);
+
+      div.append(h3, p1, p2, p3);
+      compareBox.appendChild(div);
+    }
+
+    const compareNote = document.getElementById("compareNote");
+    const winnerBadge = document.getElementById("winnerBadge");
+    if (cur.order.length === 0) {
+      winnerBadge.textContent = "No debts";
+      compareNote.textContent = "Add two or more debts to compare Avalanche vs Snowball.";
+    } else if (resAv.capped || resSn.capped) {
+      winnerBadge.textContent = "Check repayments";
+      compareNote.textContent = "Increase your monthly repayments so every balance decreases each month.";
+    } else {
+      const diff = Math.round(resSn.totalInterest - resAv.totalInterest);
+      if (diff > 1) {
+        winnerBadge.textContent = "Avalanche saves " + fmtAud(diff);
+        compareNote.textContent = "Avalanche saves " + fmtAud(diff) + " in interest compared to Snowball. Snowball clears your first debt in month " + resSn.firstCleared + ".";
+      } else if (diff < -1) {
+        winnerBadge.textContent = "Snowball saves " + fmtAud(-diff);
+        compareNote.textContent = "Snowball saves " + fmtAud(-diff) + " in interest and clears your first debt in month " + resSn.firstCleared + ".";
+      } else {
+        winnerBadge.textContent = "Same payoff order";
+        compareNote.textContent = "For these debts, Avalanche and Snowball follow the exact same order — you get the quickest first win and the lowest interest together.";
+      }
+    }
+
+    // Payoff order timeline
+    document.getElementById("orderHeading").textContent =
+      "Payoff order — " + (state.strategy === "avalanche" ? "Avalanche" : "Snowball");
+    document.getElementById("debtCountBadge").textContent =
+      cur.order.length + (cur.order.length === 1 ? " debt" : " debts");
+
+    const orderList = document.getElementById("orderList");
+    orderList.textContent = "";
+    if (cur.order.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "No active debts. Add a debt below or tap Load demo.";
+      orderList.appendChild(empty);
+    } else {
+      const maxM = Math.max(1, cur.months);
+      cur.order.forEach((d, idx) => {
+        const row = document.createElement("div");
+        row.className = "order-row";
+
+        const top = document.createElement("div");
+        top.className = "order-top";
+
+        const nameWrap = document.createElement("div");
+        nameWrap.className = "order-name";
+        const num = document.createElement("span");
+        num.className = "step-num";
+        num.textContent = String(idx + 1);
+        const nm = document.createElement("span");
+        nm.textContent = d.name;
+        nameWrap.append(num, nm);
+
+        const badge = document.createElement("span");
+        badge.className = "badge " + (d.paidMonth ? "green" : "red");
+        badge.textContent = d.paidMonth ? ("Cleared mo " + d.paidMonth) : "Not cleared";
+        top.append(nameWrap, badge);
+
+        const track = document.createElement("div");
+        track.className = "bar-track";
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        const pct = d.paidMonth ? Math.max(8, Math.round((d.paidMonth / maxM) * 100)) : 100;
+        fill.style.width = pct + "%";
+        track.appendChild(fill);
+
+        const meta = document.createElement("div");
+        meta.className = "order-meta";
+        const left = document.createElement("span");
+        left.textContent = fmtAud(d.startBalance) + " at " + d.rate.toFixed(1) + "% p.a. (min " + fmtAud(d.minPay) + "/mo)";
+        const right = document.createElement("span");
+        right.textContent = "Interest: " + fmtAud(d.interestPaid);
+        meta.append(left, right);
+
+        row.append(top, track, meta);
+        orderList.appendChild(row);
+      });
+    }
+
+    // Editable debts list
+    const debtList = document.getElementById("debtList");
+    debtList.textContent = "";
+    if (state.debts.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "No debts listed yet.";
+      debtList.appendChild(empty);
+    } else {
+      state.debts.forEach(d => {
+        const card = document.createElement("div");
+        card.className = "debt-card";
+        card.dataset.id = d.id;
+
+        const head = document.createElement("div");
+        head.className = "debt-head";
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.maxLength = 40;
+        nameInput.value = d.name;
+        nameInput.setAttribute("aria-label", "Debt name");
+        nameInput.dataset.field = "name";
+        nameInput.addEventListener("input", () => {
+          d.name = nameInput.value;
+          saveState();
+          renderSummaryOnly();
+        });
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        const isConfirm = removeConfirmId === d.id;
+        rmBtn.className = "btn sm danger" + (isConfirm ? " confirm" : "");
+        rmBtn.textContent = isConfirm ? "Confirm?" : "Remove";
+        rmBtn.addEventListener("click", () => {
+          if (removeConfirmId === d.id) {
+            state.debts = state.debts.filter(x => x.id !== d.id);
+            removeConfirmId = null;
+            saveState();
+            render();
+            showToast("Debt removed");
+          } else {
+            removeConfirmId = d.id;
+            render();
+          }
+        });
+        head.append(nameInput, rmBtn);
+
+        const fields = document.createElement("div");
+        fields.className = "fields";
+
+        const defs = [
+          { key: "balance", label: "Balance (A$)", step: "10", min: "0", max: "1000000" },
+          { key: "rate", label: "Rate (% p.a.)", step: "0.1", min: "0", max: "100" },
+          { key: "minPay", label: "Min / mo (A$)", step: "5", min: "0", max: "100000" }
+        ];
+        for (const f of defs) {
+          const fw = document.createElement("div");
+          fw.className = "field";
+          const lb = document.createElement("label");
+          lb.textContent = f.label;
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = f.step;
+          inp.min = f.min;
+          inp.max = f.max;
+          inp.value = String(d[f.key]);
+          inp.dataset.field = f.key;
+          inp.addEventListener("input", () => {
+            const val = Number(inp.value);
+            d[f.key] = Number.isFinite(val) && val >= 0 ? val : 0;
+            saveState();
+            renderSummaryOnly();
+          });
+          fw.append(lb, inp);
+          fields.appendChild(fw);
+        }
+
+        card.append(head, fields);
+        debtList.appendChild(card);
+      });
+    }
+
+    const resetBtn = document.getElementById("resetBtn");
+    resetBtn.classList.toggle("confirm", resetConfirm);
+    resetBtn.textContent = resetConfirm ? "Confirm reset?" : "Reset all";
+  }
+
+  function renderSummaryOnly(){
+    // Re-render everything except rebuilding editable inputs so typing stays smooth
+    const prevFocus = document.activeElement;
+    const focusId = prevFocus && prevFocus.closest && prevFocus.closest(".debt-card")
+      ? prevFocus.closest(".debt-card").dataset.id : null;
+    const focusField = prevFocus && prevFocus.dataset ? prevFocus.dataset.field : null;
+    const selStart = prevFocus && typeof prevFocus.selectionStart === "number" ? prevFocus.selectionStart : null;
+    render();
+    if (focusId && focusField) {
+      const target = document.querySelector('.debt-card[data-id="' + focusId + '"] input[data-field="' + focusField + '"]');
+      if (target) {
+        target.focus();
+        if (selStart !== null && target.type === "text") {
+          try { target.setSelectionRange(selStart, selStart); } catch (_) {}
+        }
+      }
+    }
+  }
+
+  // Event listeners
+  document.getElementById("tabAvalanche").addEventListener("click", () => {
+    state.strategy = "avalanche";
+    removeConfirmId = null; resetConfirm = false;
+    saveState(); render();
+  });
+  document.getElementById("tabSnowball").addEventListener("click", () => {
+    state.strategy = "snowball";
+    removeConfirmId = null; resetConfirm = false;
+    saveState(); render();
+  });
+  document.getElementById("extraInput").addEventListener("input", (e) => {
+    const val = Number(e.target.value);
+    state.extra = Number.isFinite(val) && val >= 0 ? val : 0;
+    saveState(); render();
+  });
+  document.getElementById("extraChips").addEventListener("click", (e) => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    state.extra = Number(btn.dataset.extra) || 0;
+    document.getElementById("extraInput").value = String(state.extra);
+    saveState(); render();
+  });
+
+  document.getElementById("addForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameEl = document.getElementById("newName");
+    const balEl = document.getElementById("newBalance");
+    const rateEl = document.getElementById("newRate");
+    const minEl = document.getElementById("newMin");
+    const name = nameEl.value.trim() || ("Debt " + (state.debts.length + 1));
+    const balance = Math.max(0, Number(balEl.value) || 0);
+    const rate = Math.max(0, Math.min(100, Number(rateEl.value) || 0));
+    const minPay = Math.max(0, Number(minEl.value) || 0);
+    if (balance <= 0 || minPay <= 0) {
+      showToast("Enter a balance and minimum repayment");
+      return;
+    }
+    state.debts.push({
+      id: "d" + Date.now() + Math.floor(Math.random() * 1000),
+      name: name.slice(0, 40),
+      balance, rate, minPay
+    });
+    nameEl.value = ""; balEl.value = ""; rateEl.value = ""; minEl.value = "";
+    removeConfirmId = null; resetConfirm = false;
+    saveState(); render();
+    showToast("Added " + name);
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", () => {
+    const cur = simulate(state.debts, state.extra, state.strategy);
+    const lines = [
+      "Debt Payoff Plan (" + (state.strategy === "avalanche" ? "Avalanche — highest rate first" : "Snowball — smallest balance first") + ")",
+      "Total debt: " + fmtAud(cur.totalBalance) + " | Extra monthly: " + fmtAud(state.extra) + " | Total monthly: " + fmtAud(cur.minTotal + state.extra),
+      "Estimated debt-free: " + (cur.capped ? "50+ years" : fmtMonths(cur.months) + " (" + targetDateLabel(cur.months) + ")"),
+      "Estimated total interest: " + (cur.capped ? "N/A" : fmtAud(cur.totalInterest)),
+      "",
+      "Payoff order:"
+    ];
+    cur.order.forEach((d, idx) => {
+      lines.push((idx + 1) + ". " + d.name + " — " + fmtAud(d.startBalance) + " @ " + d.rate.toFixed(1) + "% (cleared month " + (d.paidMonth || "50+ yrs") + ", interest " + fmtAud(d.interestPaid) + ")");
+    });
+    lines.push("", "General guide only — not financial advice.");
+    const text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast("Plan copied!")).catch(() => showToast("Plan ready"));
+    } else {
+      showToast("Plan ready");
+    }
+  });
+
+  document.getElementById("demoBtn").addEventListener("click", () => {
+    state = { strategy: "avalanche", extra: 200, debts: clone(DEMO_DEBTS) };
+    removeConfirmId = null; resetConfirm = false;
+    saveState(); render();
+    showToast("Demo loaded");
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (resetConfirm) {
+      state = { strategy: "avalanche", extra: 0, debts: [] };
+      removeConfirmId = null; resetConfirm = false;
+      saveState(); render();
+      showToast("All cleared");
+    } else {
+      resetConfirm = true;
+      render();
+    }
+  });
+
+  // Expose helper API for automated testing & episode demo
+  window.DebtPlanner = {
+    loadDemo: function(){
+      state = { strategy: "avalanche", extra: 200, debts: clone(DEMO_DEBTS) };
+      removeConfirmId = null; resetConfirm = false;
+      saveState(); render();
+    },
+    setStrategy: function(s){
+      state.strategy = s === "snowball" ? "snowball" : "avalanche";
+      saveState(); render();
+    },
+    setExtra: function(v){
+      state.extra = Math.max(0, Number(v) || 0);
+      saveState(); render();
+    },
+    getState: function(){ return clone(state); }
+  };
+
+  loadState();
+  render();
+})();
+</script>
+</body>
+</html>
